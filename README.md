@@ -35,6 +35,12 @@ The HTTP server support (available using -S option for capture format that could
 * https://codeberg.org/mpromonet/v4l2rtspserver.git
 * https://gitlab.com/mpromonet/v4l2rtspserver.git
 
+## OpenEmbedded
+* [OpenEmbedded/Yocto recipe](https://github.com/openembedded/meta-openembedded/tree/master/meta-oe/recipes-multimedia/v4l2apps)
+
+## OpenWrt
+* [OpenWrt package](https://github.com/openwrt/packages/tree/master/multimedia/v4l2rtspserver)
+
 
 Dependencies
 ------------
