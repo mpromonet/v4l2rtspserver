@@ -42,7 +42,7 @@ jobs:
           system: riscv64
           crosscompiler: riscv64-linux-gnu
           
-    runs-on: ubuntu-latest
+    runs-on: ${{ startsWith(matrix.system, 'mips') && 'ubuntu-24.04' || 'ubuntu-latest' }}
     
     steps:
     - uses: actions/checkout@v5
