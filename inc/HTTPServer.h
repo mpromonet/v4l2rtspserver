@@ -258,9 +258,13 @@ public:
 		: RTSPServer(env, ourSocketIPv4, ourSocketIPv6, rtspPort, authDatabase, reclamationTestSeconds), m_hlsSegment(hlsSegment), m_webroot(webroot)
 #endif
 	{
-		if ((!m_webroot.empty()) && (*m_webroot.rend() != '/'))
+		if ((!m_webroot.empty()) && m_webroot.back() != '/')
 		{
 			m_webroot += "/";
+		}
+		if (authDatabase != NULL)
+		{
+			m_httpAuthenticator.setRealmAndRandomNonce(authDatabase->realm());
 		}
 		this->setTLS(sslCert, enableRTSPS);
 	}
@@ -360,4 +364,5 @@ public:
 private:
 	const unsigned int m_hlsSegment;
 	std::string m_webroot;
+	Authenticator m_httpAuthenticator;
 };

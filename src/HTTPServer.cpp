@@ -14,6 +14,8 @@
 #include <sstream>
 #include <fstream>
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 
 #include <time.h>
 #include "ByteStreamMemoryBufferSource.hh"
@@ -215,14 +217,50 @@ bool HTTPServer::HTTPClientConnection::sendFile(char const *urlSuffix)
 	}
 
 	HTTPServer *httpServer = (HTTPServer *)(&fOurServer);
-	if (!httpServer->m_webroot.empty())
+	std::filesystem::path relativePath(url);
+	if (relativePath.is_absolute() || relativePath.has_root_name())
 	{
-		url.insert(0, httpServer->m_webroot);
+		return ok;
 	}
-	std::ifstream file(url.c_str());
+
+	std::error_code error;
+	std::filesystem::path rootPath = httpServer->m_webroot.empty()
+										 ? std::filesystem::current_path(error)
+										 : std::filesystem::path(httpServer->m_webroot);
+	if (error)
+	{
+		return ok;
+	}
+	rootPath = std::filesystem::canonical(rootPath, error);
+	if (error)
+	{
+		return ok;
+	}
+
+	std::filesystem::path filePath = std::filesystem::canonical(rootPath / relativePath, error);
+	if (error)
+	{
+		return ok;
+	}
+
+	auto rootPart = rootPath.begin();
+	auto filePart = filePath.begin();
+	for (; rootPart != rootPath.end(); ++rootPart, ++filePart)
+	{
+		if (filePart == filePath.end() || *rootPart != *filePart)
+		{
+			return ok;
+		}
+	}
+	if (filePart == filePath.end())
+	{
+		return ok;
+	}
+
+	std::ifstream file(filePath);
 	if (file.is_open())
 	{
-		envir() << "send file:" << url.c_str() << "\n";
+		envir() << "send file:" << filePath.c_str() << "\n";
 		std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 		std::string mime("text/");
 		mime.append(ext);
@@ -252,6 +290,33 @@ std::list<std::string> getSubsessionFormats(ServerMediaSession *session)
 
 void HTTPServer::HTTPClientConnection::handleHTTPCmd_StreamingGET(char const *urlSuffix, char const *fullRequestStr)
 {
+	HTTPServer *httpServer = (HTTPServer *)(&fOurServer);
+	if (httpServer->m_httpAuthenticator.nonce() != NULL)
+	{
+		fCurrentAuthenticator.setRealmAndNonce(
+			httpServer->m_httpAuthenticator.realm(),
+			httpServer->m_httpAuthenticator.nonce());
+	}
+
+	if (!authenticationOK("GET", urlSuffix, fullRequestStr))
+	{
+		fCurrentAuthenticator.setRealmAndNonce(
+			httpServer->m_httpAuthenticator.realm(),
+			httpServer->m_httpAuthenticator.nonce());
+		snprintf((char *)fResponseBuffer, sizeof fResponseBuffer,
+				 "HTTP/1.1 401 Unauthorized\r\n"
+				 "%s"
+				 "WWW-Authenticate: Digest realm=\"%s\", nonce=\"%s\"\r\n"
+				 "Content-Length: 0\r\n"
+				 "Connection: close\r\n"
+				 "\r\n",
+				 dateHeader(),
+				 httpServer->m_httpAuthenticator.realm(),
+				 httpServer->m_httpAuthenticator.nonce());
+		fIsActive = False;
+		return;
+	}
+
 	char const *questionMarkPos = strrchr(urlSuffix, '?');
 	if (strcmp(urlSuffix, "version") == 0)
 	{
