@@ -31,6 +31,8 @@ The HTTP server support (available using -S option for capture format that could
 - HLS
 - MPEG-DASH
 
+For a web interface with HTTP controls for Video4Linux devices that uses this RTSP server, see [v4l2camera](https://github.com/mpromonet/v4l2camera).
+
 ## Mirrors
 * https://codeberg.org/mpromonet/v4l2rtspserver.git
 * https://gitlab.com/mpromonet/v4l2rtspserver.git
