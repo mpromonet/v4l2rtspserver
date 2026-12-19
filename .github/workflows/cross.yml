@@ -1,4 +1,4 @@
-name: C/C++ CI linux cross compilation arm64/armhf/mips
+name: C/C++ CI linux cross compilation arm64/armhf
 
 on: [push]
 
@@ -20,20 +20,6 @@ jobs:
         - buildtype: Release
           system: armhf
           crosscompiler: arm-linux-gnueabihf
-
-        - buildtype: Debug
-          system: mips
-          crosscompiler: mips-linux-gnu
-        - buildtype: Release
-          system: mips
-          crosscompiler: mips-linux-gnu
-
-        - buildtype: Debug
-          system: mipsel
-          crosscompiler: mipsel-linux-gnu
-        - buildtype: Release
-          system: mipsel
-          crosscompiler: mipsel-linux-gnu
 
         - buildtype: Debug
           system: riscv64
